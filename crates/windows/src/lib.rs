@@ -519,10 +519,10 @@ fn resolve_known_desktop_path() -> Result<PathBuf> {
     }
 
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_Desktop, SHGetKnownFolderPath};
+    use windows::Win32::UI::Shell::{FOLDERID_Desktop, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
 
     unsafe {
-        let pwstr = SHGetKnownFolderPath(&FOLDERID_Desktop, 0, None)
+        let pwstr = SHGetKnownFolderPath(&FOLDERID_Desktop, KNOWN_FOLDER_FLAG(0), None)
             .map_err(|e| MedhaError::Io(format!("Failed to resolve Windows Desktop folder: {e}")))?;
         let path_str = pwstr.to_string().map_err(|e| {
             CoTaskMemFree(Some(pwstr.0 as *const _));
