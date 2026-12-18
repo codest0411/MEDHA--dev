@@ -1,0 +1,22 @@
+[package]
+name = "medha-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+medha-core = { path = "../../../crates/core" }
+medha-windows = { path = "../../../crates/windows" }
+medha-inference = { path = "../../../crates/inference" }
+medha-storage = { path = "../../../crates/storage" }
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tauri-plugin-global-shortcut.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

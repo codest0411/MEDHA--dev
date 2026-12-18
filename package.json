@@ -1,0 +1,17 @@
+{
+  "name": "medha-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/desktop"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=apps/desktop run dev",
+    "build": "npm --workspace=apps/desktop run build",
+    "lint": "npm --workspace=apps/desktop run lint",
+    "typecheck": "npm --workspace=apps/desktop run typecheck",
+    "test": "npm --workspace=apps/desktop run test",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+  }
+}

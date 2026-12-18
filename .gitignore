@@ -1,0 +1,30 @@
+# Dependencies & Build Artifacts
+node_modules/
+target/
+dist/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Model weights and runtime binaries (never commit)
+models/
+*.gguf
+*.ggml
+*.bin
+*.onnx
+
+# Local SQLite databases, logs, temp test outputs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+.pytest_cache/
+__pycache__/
+.venv/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+!.vscode/extensions.json
