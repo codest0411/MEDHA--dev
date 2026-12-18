@@ -48,7 +48,7 @@ pub fn parse_typed_command(raw: &str) -> Intent {
     }
 
     // Write/create note (literal or generate)
-    if let Some(intent) = try_parse_write_note(&normalized, &quotes) {
+    if let Some(intent) = try_parse_write_note(&template, &normalized, &quotes) {
         return intent;
     }
 
@@ -258,7 +258,7 @@ fn try_parse_invoke_control(norm: &str, quotes: &[String]) -> Option<Intent> {
     None
 }
 
-fn try_parse_write_note(norm: &str, quotes: &[String]) -> Option<Intent> {
+fn try_parse_write_note(original_template: &str, norm: &str, quotes: &[String]) -> Option<Intent> {
     let looks_like_write = norm.starts_with("create ")
         || norm.starts_with("write ")
         || norm.starts_with("make ")
@@ -281,8 +281,8 @@ fn try_parse_write_note(norm: &str, quotes: &[String]) -> Option<Intent> {
         }
     }
 
-    // Detect explicit filename if present (e.g., "named Foo.txt", "called Bar.txt", or any token ending in .txt).
-    let explicit_name = extract_explicit_filename(norm, quotes);
+    // Detect explicit filename preserving exact casing from `original_template`.
+    let explicit_name = extract_explicit_filename(original_template, quotes);
     if let Some(ref candidate) = explicit_name {
         if let Err(err) = validate_txt_leaf_name(candidate) {
             return Some(Intent::Unsupported {
@@ -318,39 +318,55 @@ fn try_parse_write_note(norm: &str, quotes: &[String]) -> Option<Intent> {
     })
 }
 
-fn extract_explicit_filename(norm: &str, quotes: &[String]) -> Option<String> {
-    // Look for tokens after "named", "called", "as", "file", or any standalone *.txt token.
-    let tokens: Vec<&str> = norm.split_whitespace().collect();
+fn extract_explicit_filename(original_template: &str, quotes: &[String]) -> Option<String> {
+    // Look for tokens after "named", "called", "as", "file", or any standalone *.txt token,
+    // preserving the user's exact filename casing.
+    let tokens: Vec<&str> = original_template.split_whitespace().collect();
     for (i, tok) in tokens.iter().enumerate() {
-        if matches!(*tok, "named" | "called" | "file") {
+        let lower_tok = tok.to_ascii_lowercase();
+        if matches!(lower_tok.as_str(), "named" | "called" | "file") {
             if let Some(next) = tokens.get(i + 1) {
-                let resolved = resolve_quote_token(next, quotes);
-                if resolved.to_ascii_lowercase().ends_with(".txt") {
-                    return Some(resolved);
+                let resolved = resolve_quote_token_case_insensitive(next, quotes);
+                let trim_dot = !resolved.to_ascii_lowercase().ends_with(".txt");
+                let clean = resolved.trim_matches(|c| c == ',' || c == ';' || (trim_dot && c == '.'));
+                if clean.to_ascii_lowercase().ends_with(".txt") {
+                    return Some(clean.to_string());
                 }
-                // Check if user tried a non-txt extension like "x.exe"
-                if resolved.contains('.') && !matches!(resolved.as_str(), "file" | "note") {
-                    return Some(resolved);
+                if clean.contains('.') && !matches!(clean.to_ascii_lowercase().as_str(), "file" | "note") {
+                    return Some(clean.to_string());
                 }
             }
         }
     }
 
     for tok in &tokens {
-        let resolved = resolve_quote_token(tok, quotes);
+        let resolved = resolve_quote_token_case_insensitive(tok, quotes);
         let clean = resolved.trim_matches(|c| c == ',' || c == ';');
         if clean.to_ascii_lowercase().ends_with(".txt") && clean.len() > 4 {
             return Some(clean.to_string());
         }
-        // Catch obvious unsafe extensions like foo.exe or traversal like ../Life.txt
         if (clean.contains('/') || clean.contains('\\') || clean.contains(':'))
-            && !clean.starts_with("__quote_")
+            && !clean.to_ascii_lowercase().starts_with("__quote_")
         {
             return Some(clean.to_string());
         }
     }
 
     None
+}
+
+fn resolve_quote_token_case_insensitive(token: &str, quotes: &[String]) -> String {
+    let lower = token.to_ascii_lowercase();
+    if let Some(rest) = lower.strip_prefix("__quote_") {
+        if let Some(idx_str) = rest.strip_suffix("__") {
+            if let Ok(idx) = idx_str.parse::<usize>() {
+                if let Some(q) = quotes.get(idx) {
+                    return q.clone();
+                }
+            }
+        }
+    }
+    token.to_string()
 }
 
 fn extract_literal_content(norm: &str, quotes: &[String]) -> Option<String> {
