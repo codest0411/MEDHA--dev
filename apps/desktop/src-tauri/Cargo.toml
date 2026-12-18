@@ -18,5 +18,8 @@ tauri.workspace = true
 tauri-plugin-global-shortcut.workspace = true
 uuid.workspace = true
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true
