@@ -9,7 +9,8 @@ use std::io::Cursor;
 fn missing_model_fails_cleanly_without_canned_fallback() {
     let backend = UnavailableInference;
     let cancel = CancellationFlag::new();
-    assert!(!backend.is_ready());
+    assert!(!TextGenerator::is_ready(&backend));
+    assert!(!SpeechRecognizer::is_ready(&backend));
     let err = backend
         .generate_paragraph("t1", "life", &cancel)
         .expect_err("must not return canned text");
